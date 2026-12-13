@@ -134,9 +134,18 @@ export function checkProgRules(s: ServerSnapshot, roles: Roles): Finding[] {
     const searchFirst = orderedInInstructions || roles.search.some((n) => runnerText.includes(n));
     const inspectNamed = !inspect || instructions.includes(inspect.name) || runnerText.includes(inspect.name);
     if (!searchFirst || !inspectNamed) {
-      const chain = [roles.search[0], ...(inspect ? [inspect.name] : []), runners[0].name].join(" -> ");
+      // The step that runs what the search found: the runner the instructions name after the
+      // search tool. A code tool is not always it (it may run page code, not the API).
+      const searchAt = searchName ? instructions.indexOf(searchName) : -1;
+      const mentioned = runners
+        .map((t) => ({ name: t.name, at: instructions.indexOf(t.name) }))
+        .filter((r) => r.at >= 0)
+        .sort((a, b) => a.at - b.at);
+      const runStep = (mentioned.find((r) => r.at > searchAt) ?? mentioned[0])?.name
+        ?? runners.map((t) => t.name).join(" or ");
+      const chain = [roles.search[0], ...(inspect ? [inspect.name] : []), runStep].join(" -> ");
       out.push(finding("P011", "info", undefined, `Nothing gives the order to work in (${chain}), so a model may run code before finding the API.`,
-        `Name the steps in order in the instructions, e.g. "Find operations with ${roles.search[0]}${inspect ? `, check one with ${inspect.name}` : ""}, then run them with ${runners[0].name}."`));
+        `Name the steps in order in the instructions, e.g. "Find operations with ${roles.search[0]}${inspect ? `, check one with ${inspect.name}` : ""}, then run them with ${runStep}."`));
     }
   }
   if (s.resources !== undefined && s.resourceTemplates !== undefined) {

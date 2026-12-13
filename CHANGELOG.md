@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **P011 names the right runner.** The message and fix named the first code tool as the
+  step that runs what the search found, which is wrong when the code tool runs something
+  else (page JavaScript, say) and a batch or call tool runs the API. They now name the
+  runner the instructions mention after the search tool, or every runner when none is.
+
 - **Client limits, measured.** `scripts/client-limits/run.mjs` runs a logged-in `claude`
   against a marker server through a logging proxy and prints where each text was cut.
   On Claude Code 2.1.346: instructions are cut at 4,096 characters; a tool description at

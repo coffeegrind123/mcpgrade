@@ -105,6 +105,27 @@ describe("P011 order of work", () => {
     expect(f?.message).toMatch(/search_api -> inspect_op -> execute/);
   });
 
+  it("names the runner the instructions send found operations to, not just the first code tool", () => {
+    const batchTool: ToolDef = {
+      name: "batch",
+      description: "Run a list of steps; later steps refer to earlier results as $0.id. At most 50 steps. Nothing is rolled back.",
+      inputSchema: obj({ ops: { type: "array", maxItems: 50, items: { type: "object" }, description: "Steps." } }),
+      annotations: { readOnlyHint: true },
+    };
+    const instructions = "Find the rest with search_api. Run a known sequence with batch. execute runs page code.";
+    const s = { source: "t", tools: [capped, batchTool, search, inspect], instructions };
+    const f = checkProgRules(s, detectRoles(s)).find((x) => x.ruleId === "P011");
+    expect(f?.message).toMatch(/search_api -> inspect_op -> batch\)/);
+    expect(f?.fix).toMatch(/then run them with batch/);
+  });
+
+  it("names every runner when the instructions name none", () => {
+    const batchTool: ToolDef = { name: "batch", description: "Run steps.", inputSchema: obj({ ops: { type: "array", items: { type: "object" }, description: "Steps." } }) };
+    const s = { source: "t", tools: [capped, batchTool, search, inspect], instructions: "Find operations with search_api." };
+    const f = checkProgRules(s, detectRoles(s)).find((x) => x.ruleId === "P011");
+    expect(f?.message).toMatch(/inspect_op -> execute or batch\)/);
+  });
+
   it("stays quiet when P005 already fired or there are no instructions", () => {
     expect(prog({ source: "t", tools: [runner(`${BASE} Output is truncated at 1 MB.`), search], instructions: "" })).not.toContain("P011");
     const ids = prog({ source: "t", tools: [runner(`${BASE} Output is truncated at 1 MB.`), search], instructions: "A store API." });
