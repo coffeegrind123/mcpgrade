@@ -179,6 +179,24 @@ The server *accepted* a call missing all required arguments. Declared
 ---
 
 
+### C005 · warn · No "did you mean" for a near-miss value (`--probe`)
+A model that misspells a value self-corrects in one turn when the error names
+the right one. Two probes, each sending one misspelled value (one adjacent
+swap: `markdown` → `markdwon`):
+
+- **enum:** to a tool not marked `destructiveHint` and not a code or batch
+  tool. Other required params get schema-minimal values (first enum value,
+  `false`, the minimum, `[]`, a default); a tool with a required free string
+  or object is skipped, so nothing is sent blind. A server that *accepts* the
+  misspelled value is reported as C004 (enum not enforced).
+- **name:** to a `readOnlyHint` tool, on a name-like param (`name`, `table`,
+  `reference`, `method`, `path`, ...) whose examples, default or "e.g." give a
+  real value. The real value is sent first as a control; only if it works is
+  the misspelling sent.
+
+The finding quotes the error. **Fix:** 'Unknown format "markdwon". Did you mean
+"markdown"?'
+
 ## P — Programmability (code-mode profile, weight 20%)
 
 A code-first server gives the model a few tools and a way to write programs or

@@ -12,6 +12,11 @@
 - **T006 (info):** tool text past a client's budget (descriptions plus a copy of the
   instructions per tool, 64 KB, tools hidden alphabetically), as a third-party report
   describes ChatGPT. Not measured here, so info; it names the tools that would be hidden.
+- **C005 (`--probe`):** "did you mean" probes. A misspelled enum value to tools not marked
+  destructive (other required params get schema-minimal values; tools needing a free
+  string are skipped), and a misspelled documented name to read-only tools after a
+  control call with the real one. An error that does not name the right value is C005;
+  a server that accepts the misspelled enum value is C004.
 
 - **`--save-snapshot <file>`** writes what the run graded (tools, instructions, resources,
   templates, prompts) as a snapshot file, so another tool can lint the same catalog without

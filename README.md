@@ -18,6 +18,8 @@ API) as well as classic ones. So far it adds:
 - **Measured client limits:** D008 (tool description past what the client keeps), I002 quoting
   the cut, T006 (a client's tool-text budget), all set by `clientLimits`;
   `scripts/client-limits/` re-measures Claude Code.
+- **C005 `--probe` "did you mean":** misspelled enum values and documented names; an error must
+  name the right one.
 - **code-mode profile:** detects code, batch and search tools and grades Programmability (P001-P009)
   instead of only pushing toward many small tools. `--profile auto|classic|code-mode`.
 

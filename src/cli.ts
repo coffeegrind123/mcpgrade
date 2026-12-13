@@ -74,7 +74,7 @@ program
         const { makeStdioCaller, runProbe } = await import("./probe.js");
         const caller = await makeStdioCaller(stdioCmd);
         try {
-          findings.push(...(await runProbe(snapshot, caller)));
+          findings.push(...(await runProbe(snapshot, caller, { skipNearMiss: [...context.roles.code, ...context.roles.batch] })));
         } finally {
           await caller.close();
         }
@@ -171,6 +171,7 @@ program
     console.log("D008  warn   Tool description longer than the client keeps");
     console.log("C003  warn   Non-actionable error messages (--probe)");
     console.log("C004  error  Schema not enforced (--probe)");
+    console.log("C005  warn   No \"did you mean\" for a near-miss value (--probe)");
     console.log("P001  error  Code tool never names its language (code-mode)");
     console.log("P002  warn   Code tool does not say how a result comes back (code-mode)");
     console.log("P003  warn   Code tool states no limits (code-mode)");
