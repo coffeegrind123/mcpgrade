@@ -56,6 +56,13 @@ export const RULE_DOCS: Record<string, RuleDoc> = {
     "why": "Models plan multi-step calls based on what a tool yields; say what comes back.",
     "fix": null
   },
+  "D008": {
+    "title": "Tool description longer than the client keeps",
+    "severity": "warn",
+    "category": "descriptions",
+    "why": "Claude Code 2.1.346, when it sends a tool directly (tool search off), keeps the first 4,096 characters of its description and appends `… [truncated]`; with tool search on (the default) the description arrives whole in the search result. Parameter descriptions are never cut. The finding quotes the last words that survive. **Fix:** put what the tool does, when to use it and what it returns first; move detail into parameter descriptions or a resource. `clientLimits.descriptionChars` sets the limit.",
+    "fix": null
+  },
   "N001": {
     "title": "Mixed naming conventions",
     "severity": "warn",
@@ -148,10 +155,10 @@ export const RULE_DOCS: Record<string, RuleDoc> = {
     "fix": null
   },
   "I002": {
-    "title": "Instructions longer than 4096 characters",
+    "title": "Instructions longer than the client keeps",
     "severity": "warn",
     "category": "descriptions",
-    "why": "Claude Code keeps the first 4,096 characters of a server's instructions; the rest never reaches the model. **Fix:** front-load what a model needs before its first call and move the rest into resources or a guide.",
+    "why": "Claude Code keeps the first 4,096 characters of a server's instructions (measured on 2.1.346, tool search on and off) and appends `… [truncated]`; the rest never reaches the model. The finding quotes where the cut lands. **Fix:** front-load what a model needs before its first call and move the rest into resources or a guide. `clientLimits.instructionsChars` sets the limit.",
     "fix": null
   },
   "T001": {
@@ -187,6 +194,13 @@ export const RULE_DOCS: Record<string, RuleDoc> = {
     "severity": "info",
     "category": "token-cost",
     "why": "Every capability is its own tool, paid for on every request, and multi-step work takes one call per step. Reported instead of T004 when both apply. **Fix:** expose the API to a code tool (or a batch tool) plus a search tool and keep only the entry points as tools, or split the server by domain. `tokenBudget.sprawlTools` sets the threshold.",
+    "fix": null
+  },
+  "T006": {
+    "title": "Tool text past a client's budget",
+    "severity": "info",
+    "category": "token-cost",
+    "why": "A third-party report says ChatGPT counts every tool's description plus a copy of the server instructions against a 64 KB budget and hides the tools past it, alphabetically, without saying so. Not measured by mcpgrade, so it is info. The finding names the tools that would be hidden. **Fix:** shorten the instructions first (counted once per tool), then the longest descriptions. `clientLimits.toolTextBudgetBytes` sets the budget.",
     "fix": null
   },
   "C001": {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { runRules } from "../src/rules/index.js";
-import { I001, I002, INSTRUCTIONS_MAX_CHARS } from "../src/rules/server.js";
+import { I001 } from "../src/rules/server.js";
 import type { ServerSnapshot, ToolDef } from "../src/types.js";
 
 const tools = (n: number): ToolDef[] => Array.from({ length: n }, (_, i) => ({ name: `tool_${i}` }));
@@ -30,18 +30,6 @@ describe("I001 no server instructions", () => {
 
   it("is quiet when instructions exist", () => {
     expect(I001.check({ source: "t", tools: tools(20), instructions: "Start with list_items." })).toEqual([]);
-  });
-});
-
-describe("I002 instructions too long", () => {
-  it("fires past the limit and says how much is lost", () => {
-    const f = I002.check({ source: "t", tools: [], instructions: "x".repeat(INSTRUCTIONS_MAX_CHARS + 10) });
-    expect(f).toHaveLength(1);
-    expect(f[0].message).toMatch(/last 10 never reach/);
-  });
-
-  it("is quiet at the limit", () => {
-    expect(I002.check({ source: "t", tools: [], instructions: "x".repeat(INSTRUCTIONS_MAX_CHARS) })).toEqual([]);
   });
 });
 

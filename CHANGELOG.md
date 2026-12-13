@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- **Client limits, measured.** `scripts/client-limits/run.mjs` runs a logged-in `claude`
+  against a marker server through a logging proxy and prints where each text was cut.
+  On Claude Code 2.1.346: instructions are cut at 4,096 characters; a tool description at
+  4,096 when the tool is sent directly (tool search off) and not at all through tool
+  search; parameter descriptions never. `clientLimits` in the config sets the limits.
+- **D008:** a tool description past what the client keeps, quoting where the cut lands.
+  I002 now quotes its cut too and reads `clientLimits.instructionsChars`.
+- **T006 (info):** tool text past a client's budget (descriptions plus a copy of the
+  instructions per tool, 64 KB, tools hidden alphabetically), as a third-party report
+  describes ChatGPT. Not measured here, so info; it names the tools that would be hidden.
+
 - **`--save-snapshot <file>`** writes what the run graded (tools, instructions, resources,
   templates, prompts) as a snapshot file, so another tool can lint the same catalog without
   a second connection or the auth headers.

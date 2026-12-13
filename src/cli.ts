@@ -64,6 +64,7 @@ program
         tokenBudget: config.tokenBudget,
         profile: opts.profile !== undefined ? parseProfile(opts.profile) : config.profile,
         roles: config.roles,
+        clientLimits: config.clientLimits,
       };
       const findings = await runRules(snapshot, lint);
       const context = gradingContext(snapshot, lint);
@@ -165,6 +166,9 @@ program
     console.log("T003  warn   Repeated boilerplate across descriptions");
     console.log("T004  info   Too many tools in one server");
     console.log("T005  info   Many tools and no code or batch tool");
+    console.log("T006  info   Tool text past a client's budget; tools would be hidden");
+    console.log("I002  warn   Instructions longer than the client keeps");
+    console.log("D008  warn   Tool description longer than the client keeps");
     console.log("C003  warn   Non-actionable error messages (--probe)");
     console.log("C004  error  Schema not enforced (--probe)");
     console.log("P001  error  Code tool never names its language (code-mode)");

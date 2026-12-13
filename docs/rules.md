@@ -40,6 +40,16 @@ State explicitly when to use one vs. the other.
 ### D007 · info · Description doesn't state the return value
 Models plan multi-step calls based on what a tool yields; say what comes back.
 
+
+### D008 · warn · Tool description longer than the client keeps
+Claude Code 2.1.346, when it sends a tool directly (tool search off), keeps the
+first 4,096 characters of its description and appends `… [truncated]`; with
+tool search on (the default) the description arrives whole in the search
+result. Parameter descriptions are never cut. The finding quotes the last words
+that survive. **Fix:** put what the tool does, when to use it and what it
+returns first; move detail into parameter descriptions or a resource.
+`clientLimits.descriptionChars` sets the limit.
+
 ## N — Naming (weight 15%)
 
 ### N001 · warn · Mixed naming conventions
@@ -92,6 +102,7 @@ description measurably improves argument construction. Not reported for a
 parameter D004 already flags: one undocumented parameter is one defect, and
 D004's fix asks for the example too.
 
+
 ## I — Server instructions (scored under Descriptions)
 
 Instructions come back from `initialize` and clients put them in the system
@@ -104,10 +115,12 @@ fit together; most clients never surface resources or prompts on their own.
 **Fix:** return instructions: where to start, the usual workflow, and where the
 API and docs live.
 
-### I002 · warn · Instructions longer than 4096 characters
-Claude Code keeps the first 4,096 characters of a server's instructions; the
-rest never reaches the model. **Fix:** front-load what a model needs before its
-first call and move the rest into resources or a guide.
+### I002 · warn · Instructions longer than the client keeps
+Claude Code keeps the first 4,096 characters of a server's instructions
+(measured on 2.1.346, tool search on and off) and appends `… [truncated]`; the
+rest never reaches the model. The finding quotes where the cut lands.
+**Fix:** front-load what a model needs before its first call and move the rest
+into resources or a guide. `clientLimits.instructionsChars` sets the limit.
 
 ## T — Token cost (weight 15%)
 
@@ -134,6 +147,15 @@ work takes one call per step. Reported instead of T004 when both apply.
 keep only the entry points as tools, or split the server by domain.
 `tokenBudget.sprawlTools` sets the threshold.
 
+
+### T006 · info · Tool text past a client's budget
+A third-party report says ChatGPT counts every tool's description plus a copy
+of the server instructions against a 64 KB budget and hides the tools past it,
+alphabetically, without saying so. Not measured by mcpgrade, so it is info.
+The finding names the tools that would be hidden. **Fix:** shorten the
+instructions first (counted once per tool), then the longest descriptions.
+`clientLimits.toolTextBudgetBytes` sets the budget.
+
 ## C — Consistency (weight 10%)
 
 ### C001 · warn · Tools with heavily overlapping functionality
@@ -155,6 +177,7 @@ The server *accepted* a call missing all required arguments. Declared
 `required` that isn't enforced is worse than none — the model trusts it.
 
 ---
+
 
 ## P — Programmability (code-mode profile, weight 20%)
 
@@ -219,6 +242,21 @@ and return the first result when it repeats.
 ### P009 · info · Code tool has no read-only mode
 Without one, even a pure read needs write access and an approval. **Fix:**
 `read_only` (or a dry run) that refuses writes, or a separate read-only tool.
+
+
+## Client limits
+
+I002, D008 and T006 grade against what a client keeps, which changes between
+client versions. Defaults are measured on Claude Code 2.1.346 (T006's is from a
+third-party report). Override them in `.mcpgraderc.json`:
+
+```json
+{ "clientLimits": { "instructionsChars": 4096, "descriptionChars": 4096, "toolTextBudgetBytes": 65536 } }
+```
+
+To re-measure: `node scripts/client-limits/run.mjs` runs a logged-in `claude`
+against a marker server through a local logging proxy and prints where each
+text was cut, with tool search on and off.
 
 ## Reach (reported, not scored)
 

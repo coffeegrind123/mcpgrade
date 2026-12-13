@@ -15,6 +15,9 @@ API) as well as classic ones. So far it adds:
 - **I001 / I002:** missing server instructions, and instructions past what Claude Code keeps.
 - **One defect, one charge:** S008 no longer doubles D004 (upstream issue #9).
 - **`--save-snapshot <file>`:** keep exactly what was graded, for other tools or a later diff.
+- **Measured client limits:** D008 (tool description past what the client keeps), I002 quoting
+  the cut, T006 (a client's tool-text budget), all set by `clientLimits`;
+  `scripts/client-limits/` re-measures Claude Code.
 - **code-mode profile:** detects code, batch and search tools and grades Programmability (P001-P009)
   instead of only pushing toward many small tools. `--profile auto|classic|code-mode`.
 

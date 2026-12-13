@@ -6,6 +6,7 @@ import { consistRules } from "./consist.js";
 import { serverRules } from "./server.js";
 import { checkSprawl, checkTokenRules, DEFAULT_BUDGET, type TokenBudget } from "./token.js";
 import { checkProgRules } from "./prog.js";
+import { checkClientRules, DEFAULT_CLIENT_LIMITS, type ClientLimits } from "./client.js";
 import { detectRoles, resolveProfile, type Profile, type ProfileSetting, type Role, type Roles } from "../roles.js";
 
 export const staticRules: Rule[] = [...descRules, ...nameRules, ...schemaRules, ...consistRules, ...serverRules];
@@ -37,6 +38,7 @@ export interface LintOptions {
   tokenBudget?: Partial<TokenBudget>;
   profile?: ProfileSetting;
   roles?: Record<string, Role>;
+  clientLimits?: Partial<ClientLimits>;
 }
 
 /** The profile and roles a run grades with; runRules and buildReport must get the same ones. */
@@ -60,6 +62,8 @@ export async function runRules(
     ...opts.tokenBudget,
   });
   findings.push(...tokenFindings.filter((f) => !disabled.has(f.ruleId)));
+  const clientFindings = checkClientRules(snapshot, { ...DEFAULT_CLIENT_LIMITS, ...opts.clientLimits });
+  findings.push(...clientFindings.filter((f) => !disabled.has(f.ruleId)));
 
   const { profile, roles } = gradingContext(snapshot, opts);
   if (profile === "code-mode") {
