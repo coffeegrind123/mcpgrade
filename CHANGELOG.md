@@ -17,6 +17,9 @@
   string are skipped), and a misspelled documented name to read-only tools after a
   control call with the real one. An error that does not name the right value is C005;
   a server that accepts the misspelled enum value is C004.
+- **S009:** a list-returning tool with no limit, cursor or stated cap.
+- **P010:** a code tool with limits but none on its output (not charged on top of P003).
+- **P011 (info):** nothing gives the order search -> inspect -> run.
 
 - **`--save-snapshot <file>`** writes what the run graded (tools, instructions, resources,
   templates, prompts) as a snapshot file, so another tool can lint the same catalog without

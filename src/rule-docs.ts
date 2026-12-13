@@ -147,6 +147,13 @@ export const RULE_DOCS: Record<string, RuleDoc> = {
     "why": "For object/array params, one example in `examples` or an \"e.g.\" in the description measurably improves argument construction. Not reported for a parameter D004 already flags: one undocumented parameter is one defect, and D004's fix asks for the example too.",
     "fix": null
   },
+  "S009": {
+    "title": "List tool has no output size control",
+    "severity": "warn",
+    "category": "schema",
+    "why": "A tool that returns a list (named `list_*`, `search_*`, `find_*`, `query*`; a description that says it returns all/matching rows, results or records; or an array output schema on a tool that does not write) and takes no `limit`, `max_*`, `page_size`, `top_k`, `cursor`, `offset` or `page`, and does not say how much comes back. One large result floods the context and the model cannot ask for less. A code tool is graded by P010 instead in code-mode. **Fix:** a `limit` with a default, or a cursor, and say what truncation looks like: \"At most 20 rows by default; a truncated result says so and gives next_cursor.\"",
+    "fix": null
+  },
   "I001": {
     "title": "No server instructions",
     "severity": "warn",
@@ -299,6 +306,20 @@ export const RULE_DOCS: Record<string, RuleDoc> = {
     "severity": "info",
     "category": "programmability",
     "why": "Without one, even a pure read needs write access and an approval. **Fix:** `read_only` (or a dry run) that refuses writes, or a separate read-only tool.",
+    "fix": null
+  },
+  "P010": {
+    "title": "Code tool does not say how large a result can be",
+    "severity": "warn",
+    "category": "programmability",
+    "why": "The code tool states limits (so P003 is quiet) but none on its output: a program that returns a whole table floods the context. Not charged when P003 already fired. **Fix:** state the cap and what truncation looks like (\"output over 100 KB is truncated and says so\"), or take `max_output_chars`.",
+    "fix": null
+  },
+  "P011": {
+    "title": "Nothing gives the order to work in",
+    "severity": "info",
+    "category": "programmability",
+    "why": "A code-first server with a search tool should tell the model to look before it runs: search, then (when an inspect/describe/schema tool exists) inspect, then the code or batch tool. Passes when the instructions name the steps in order or with order words (first, then, before), or when the code or batch tool's own description sends the model to the search tool and names the inspect tool. Not reported when P005 fired or the server sends no instructions. **Fix:** \"Find operations with search_api, check one with inspect_op, then run them with execute.\"",
     "fix": null
   }
 };

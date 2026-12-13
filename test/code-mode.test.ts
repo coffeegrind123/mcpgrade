@@ -9,7 +9,8 @@ const execute: ToolDef = {
   name: "execute",
   description:
     "Run a JavaScript function body against the typed store API (find operations with search_api) as one transaction: "
-    + "`return` gives the result as JSON, console.log is captured, and an error or the 10 s time limit rolls everything back.",
+    + "`return` gives the result as JSON, console.log is captured, and an error or the 10 s time limit rolls everything back. "
+    + "Output over 100 KB is truncated and says so.",
   inputSchema: {
     type: "object",
     properties: {

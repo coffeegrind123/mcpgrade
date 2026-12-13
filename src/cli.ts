@@ -181,6 +181,8 @@ program
     console.log("P007  warn   Batch tool does not state its size limit or result references (code-mode)");
     console.log("P008  info   Writing code/batch tool takes no idempotency key (code-mode)");
     console.log("P009  info   Code tool has no read-only mode (code-mode)");
+    console.log("P010  warn   Code tool does not say how large a result can be (code-mode)");
+    console.log("P011  info   Instructions do not give the order search -> inspect -> run (code-mode)");
   });
 
 program.parseAsync();

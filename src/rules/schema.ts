@@ -1,4 +1,4 @@
-import type { Finding, Rule } from "../types.js";
+import type { Finding, Rule, ToolDef } from "../types.js";
 import { schemaDepth, walkParams } from "./util.js";
 
 const ENUM_HINT = /\b(one of|allowed values?|must be either|valid (values|options)|choose from)\b/i;
@@ -182,4 +182,58 @@ export const S008: Rule = {
   },
 };
 
-export const schemaRules: Rule[] = [S001, S002, S003, S004, S005, S006, S007, S008];
+/**
+ * S009: a tool that returns a list should let the model ask for less, or say how much comes back.
+ * A list is recognised by its name (list_*, search_*, find_*, query*), by a description that says
+ * it returns all/many of something, or by an array output schema. Code tools are graded by P010
+ * in code-mode instead.
+ */
+const LIST_NAME = /^(list|search|find|query|browse|scan|get_all|fetch_all)(?:$|[_-]|[A-Z])/;
+const LIST_DESC = /\b(returns?|lists?|yields?|gives?)\b[^.]{0,40}\b(all|every|a list|an array|matching|rows|results|records|entries)\b/i;
+const LIST_FIELD = /^(items|results|rows|records|data|entries|matches|hits)$/i;
+// A write returns one result per input, so its output array is as big as what the caller sent.
+const WRITE_NAME = /^(add|create|update|delete|remove|set|insert|put|write|upsert|move|rename|tag|edit|patch|apply)(?:$|[_-]|[A-Z])/;
+const SIZE_PARAM = /^(limit|max\w*|\w*_max|page_?size|per_?page|top_?k|first|last|cursor|offset|page|after|before|page_?token|next_?(page_?)?token|count|num_?results|n)$/i;
+export const SIZE_STATED = /\b(at most|up to|max(imum)?( of)?|first|top)\s+\d+|\btruncat|\bpaginat|next_?cursor|nextCursor|\blimit(ed|s)? (to|of)\b|\bcapped\b/i;
+
+function returnsList(t: ToolDef): boolean {
+  if (LIST_NAME.test(t.name) || LIST_DESC.test(t.description ?? "")) {
+    return true;
+  }
+  const out = t.outputSchema;
+  if (!out || t.annotations?.readOnlyHint === false || WRITE_NAME.test(t.name)) {
+    return false;
+  }
+  if (out.type === "array") {
+    return true;
+  }
+  return Object.entries(out.properties ?? {}).some(([name, p]) => p.type === "array" && LIST_FIELD.test(name));
+}
+
+export const S009: Rule = {
+  id: "S009",
+  category: "schema",
+  severity: "warn",
+  title: "List tool has no output size control",
+  check(s) {
+    const out: Finding[] = [];
+    for (const t of s.tools) {
+      if (!returnsList(t)) {
+        continue;
+      }
+      const params = Object.keys(t.inputSchema?.properties ?? {});
+      const text = [t.description ?? "", ...Object.values(t.inputSchema?.properties ?? {}).map((p) => p.description ?? "")].join("\n");
+      if (params.some((n) => SIZE_PARAM.test(n)) || SIZE_STATED.test(text)) {
+        continue;
+      }
+      out.push({
+        ruleId: "S009", severity: "warn", category: "schema", toolName: t.name,
+        message: `"${t.name}" returns a list but takes no limit or cursor and does not say how much comes back; a large result floods the context.`,
+        fix: 'Add a "limit" (with a default) or a cursor, and say what truncation looks like, e.g. "At most 20 rows by default; a truncated result says so and gives next_cursor."',
+      });
+    }
+    return out;
+  },
+};
+
+export const schemaRules: Rule[] = [S001, S002, S003, S004, S005, S006, S007, S008, S009];

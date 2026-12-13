@@ -16,6 +16,10 @@ const BATCH_SIZE = /\bmax(imum)?\b|\bup to \d+|\b\d+ (ops|operations|steps|items
 const BATCH_REFS = /\$\d|\$\{?\d|earlier results?|previous results?|results? of (an )?earlier|refer(s|ence)? to/i;
 const IDEMPOTENCY_PARAM = /idempot|operation_id|request_id|client_token|dedup/i;
 const READ_ONLY_PARAM = /read_?only|dry_?run|preview/i;
+const OUTPUT_PARAM = /max_?(output|chars|bytes|tokens|result|rows)|output_?(limit|max|chars|bytes)|truncat/i;
+const OUTPUT_CAP = /(output|result|return(ed)? value|stdout|console)[^.]{0,60}(truncat|capped|\blimit|at most|up to|\bmax)|(truncat|capped|\blimit(ed)?|at most|up to|\bmax(imum)?)[^.]{0,60}(output|result|stdout|chars|characters|bytes|kb|tokens|rows)/i;
+const INSPECT_NAME = /inspect|describe|schema|get_(api|schema|type|types|definition|signature)s?\b|_info$|details/i;
+const ORDER_WORDS = /\b(first|then|before|after|start (with|by)|next)\b|->|\u2192/i;
 const URI = /\b([a-z][a-z0-9+.-]*):\/\/[^\s`"')<>\],;]+/gi;
 
 function text(t: ToolDef): string {
@@ -62,9 +66,15 @@ export function checkProgRules(s: ServerSnapshot, roles: Roles): Finding[] {
       out.push(finding("P002", "warn", t, `"${t.name}" does not say how a program hands back its result.`,
         'Say how a value comes back, e.g. "`return` gives the result (any JSON); console.log is captured".'));
     }
-    if (!LIMITS.test(tx) && !paramNames(t).some((n) => LIMIT_PARAM.test(n))) {
+    const statesLimits = LIMITS.test(tx) || paramNames(t).some((n) => LIMIT_PARAM.test(n));
+    if (!statesLimits) {
       out.push(finding("P003", "warn", t, `"${t.name}" states no limits (time, memory, output size).`,
         "State the limits and what happens at them, or expose them as parameters (e.g. timeout_ms)."));
+    }
+    // One defect, one charge: when P003 fired, the missing output cap is already part of it.
+    if (statesLimits && !OUTPUT_CAP.test(tx) && !paramNames(t).some((n) => OUTPUT_PARAM.test(n))) {
+      out.push(finding("P010", "warn", t, `"${t.name}" does not say how large a result can be or what happens past it; a big return value floods the context.`,
+        'State the output cap and what truncation looks like, e.g. "results over 20 KB are truncated and say so", or take max_output_chars.'));
     }
     const offersReadOnly = !writes(t) || paramNames(t).some((n) => READ_ONLY_PARAM.test(n)) || code.some((o) => o !== t && !writes(o));
     if (!offersReadOnly) {
@@ -108,6 +118,25 @@ export function checkProgRules(s: ServerSnapshot, roles: Roles): Finding[] {
         roles.search.length || roles.docs.length
           ? `Point at it: name the search tool (${[...roles.search, ...roles.docs].slice(0, 3).join(", ")}) in the description or the instructions.`
           : "Publish the API (typed resources such as .d.ts files, or a search tool) and point at it from the description or the instructions."));
+    }
+  }
+  // P011: is the model told to look before it runs? Either the code/batch tool's own text sends
+  // it to the search tool, or the instructions name the steps in order.
+  const p005 = out.some((f) => f.ruleId === "P005");
+  const runners = [...code, ...batch];
+  if (!p005 && roles.search.length && runners.length && instructions.trim()) {
+    const runnerText = runners.map(text).join("\n");
+    const inspect = s.tools.find((t) => INSPECT_NAME.test(t.name) && !roles.search.includes(t.name) && !runners.includes(t));
+    const searchName = roles.search.find((n) => instructions.includes(n));
+    const runnerName = runners.map((t) => t.name).find((n) => instructions.includes(n));
+    const orderedInInstructions = !!searchName && !!runnerName
+      && (instructions.indexOf(searchName) < instructions.indexOf(runnerName) || ORDER_WORDS.test(instructions));
+    const searchFirst = orderedInInstructions || roles.search.some((n) => runnerText.includes(n));
+    const inspectNamed = !inspect || instructions.includes(inspect.name) || runnerText.includes(inspect.name);
+    if (!searchFirst || !inspectNamed) {
+      const chain = [roles.search[0], ...(inspect ? [inspect.name] : []), runners[0].name].join(" -> ");
+      out.push(finding("P011", "info", undefined, `Nothing gives the order to work in (${chain}), so a model may run code before finding the API.`,
+        `Name the steps in order in the instructions, e.g. "Find operations with ${roles.search[0]}${inspect ? `, check one with ${inspect.name}` : ""}, then run them with ${runners[0].name}."`));
     }
   }
   if (s.resources !== undefined && s.resourceTemplates !== undefined) {

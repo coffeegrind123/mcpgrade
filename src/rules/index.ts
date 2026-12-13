@@ -23,7 +23,8 @@ function exemptCodeTools(findings: Finding[], profile: Profile, roles: Roles): F
   if (profile !== "code-mode") {
     return findings;
   }
-  return findings.filter((f) => !(f.ruleId === "N003" && f.toolName !== undefined && roles.code.includes(f.toolName)));
+  // S009 (output size) for a code tool is graded by P010, which knows what a program returns.
+  return findings.filter((f) => !((f.ruleId === "N003" || f.ruleId === "S009") && f.toolName !== undefined && roles.code.includes(f.toolName)));
 }
 
 function dropOverlaps(findings: Finding[]): Finding[] {

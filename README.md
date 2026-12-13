@@ -20,6 +20,7 @@ API) as well as classic ones. So far it adds:
   `scripts/client-limits/` re-measures Claude Code.
 - **C005 `--probe` "did you mean":** misspelled enum values and documented names; an error must
   name the right one.
+- **Output size:** S009 for list tools, P010 for code tools; P011 for the order search -> inspect -> run.
 - **code-mode profile:** detects code, batch and search tools and grades Programmability (P001-P009)
   instead of only pushing toward many small tools. `--profile auto|classic|code-mode`.
 
